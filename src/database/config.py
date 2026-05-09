@@ -1,42 +1,34 @@
-"""
-Configuracion de la base de datos PostgreSQL.
-conexion mediante variables de entorno (.env)
-"""
-
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, declarative_base
-from dotenv import load_dotenv
 import os
+from sqlalchemy import create_engine
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import sessionmaker
+from dotenv import load_dotenv
 
-
+# Intentamos cargar el archivo .env
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL")
+# Intentamos sacar el link del archivo
+link_del_env = os.getenv("DATABASE_URL")
 
-if not DATABASE_URL:
-    raise ValueError("Se requiere url de conexion fichero .env")
+# SI EL ARCHIVO FALLA, USAMOS EL LINK MANUAL (EL QUE ME PASASTE)
+# Esto asegura que tu FRONTEND nunca se quede sin conexión
+LINK_RESPALDO = "postgresql://neondb_owner:npg_ck6EGbnR8XPw@ep-billowing-rice-adf95yx8-pooler.c-2.us-east-1.aws.neon.tech/neondb?sslmode=require"
+
+DATABASE_URL = link_del_env if link_del_env else LINK_RESPALDO
 
 engine = create_engine(
     DATABASE_URL,
     echo=False,
     pool_pre_ping=True,
-    pool_recycle=300,
-    connect_args={"sslmode": "require"} if "neon.tech" in (DATABASE_URL or "") else {},
+    connect_args={"sslmode": "require"}
 )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
-
 def get_db():
-    """Generador de sesiones de base de datoos"""
     db = SessionLocal()
     try:
         yield db
     finally:
         db.close()
-
-
-def create_tables():
-    """Crear todas las tablas definidas en los modelos"""
-    Base.metadata.create_all(bind=engine)
